@@ -14,44 +14,38 @@ body {
   margin: 0;
 }
 
+:focus-visible {
+  outline: 3px solid #2f6fc4;
+  outline-offset: 2px;
+}
+
 .page {
-  max-width: 1120px;
+  max-width: 60rem;
   margin: 0 auto;
-  padding: 2rem 1.25rem 3.5rem;
+  padding: 2.5rem 1.25rem 3.5rem;
 }
 
 .page-header {
-  margin-bottom: 1.75rem;
-}
-
-.eyebrow {
-  margin: 0 0 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #4f627e;
+  margin-bottom: 1.5rem;
 }
 
 .page-header h1 {
   margin: 0;
-  font-size: 1.9rem;
+  font-size: 2rem;
   line-height: 1.2;
 }
 
-.report-header {
-  border-top: 1px solid #dde3ec;
-  padding-top: 2rem;
+.page-header p {
+  margin: 0.5rem 0 0;
+  font-size: 1.05rem;
+  color: #4b596d;
 }
 
-.report-header h2 {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-
-.search {
-  margin-bottom: 2.5rem;
+.panel {
+  background: #ffffff;
+  border: 1px solid #dde3ec;
+  border-radius: 10px;
+  padding: 1.25rem;
 }
 
 .search-label {
@@ -69,16 +63,17 @@ body {
 .search-row input {
   flex: 1 1 16rem;
   min-width: 0;
-  padding: 0.6rem 0.75rem;
+  padding: 0.7rem 0.85rem;
   border: 1px solid #8290a2;
   border-radius: 6px;
   font: inherit;
+  font-size: 1.1rem;
   color: inherit;
   background: #ffffff;
 }
 
 .search-row button {
-  padding: 0.6rem 1.25rem;
+  padding: 0.7rem 1.5rem;
   border: 1px solid #1f4f8f;
   border-radius: 6px;
   font: inherit;
@@ -90,12 +85,6 @@ body {
 
 .search-row button:hover {
   background: #173e72;
-}
-
-.search-row input:focus-visible,
-.search-row button:focus-visible {
-  outline: 3px solid #8ab4ee;
-  outline-offset: 2px;
 }
 
 .search-filters {
@@ -119,7 +108,7 @@ body {
 
 .filter-field select {
   width: 100%;
-  padding: 0.5rem 0.6rem;
+  padding: 0.6rem;
   border: 1px solid #8290a2;
   border-radius: 6px;
   font: inherit;
@@ -127,8 +116,9 @@ body {
   background: #ffffff;
 }
 
-.search-filters button {
-  padding: 0.5rem 1rem;
+.search-filters button,
+.examples button {
+  padding: 0.55rem 1rem;
   border: 1px solid #1f4f8f;
   border-radius: 6px;
   font: inherit;
@@ -138,18 +128,13 @@ body {
   cursor: pointer;
 }
 
-.search-filters button:hover {
+.search-filters button:hover,
+.examples button:hover {
   background: #e3edfa;
 }
 
-.filter-field select:focus-visible,
-.search-filters button:focus-visible {
-  outline: 3px solid #8ab4ee;
-  outline-offset: 2px;
-}
-
 .search-status p {
-  margin: 1rem 0 0;
+  margin: 1.25rem 0 0;
 }
 
 .search-query {
@@ -173,14 +158,29 @@ body {
   color: #173e72;
 }
 
-.suggestion:focus-visible {
-  outline: 3px solid #8ab4ee;
-  outline-offset: 2px;
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.examples p {
+  margin: 0;
+  color: #4b596d;
+}
+
+.examples button span {
+  margin-left: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: #4b596d;
 }
 
 .results {
   list-style: none;
-  margin: 1rem 0 0;
+  margin: 1.25rem 0 0;
   padding: 0;
   display: grid;
   gap: 0.75rem;
@@ -200,9 +200,9 @@ body {
   gap: 0.35rem 0.75rem;
 }
 
-.result-heading h3 {
+.result-heading h2 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 .match-label {
@@ -235,120 +235,44 @@ body {
   margin: 0;
 }
 
-.subtitle {
-  margin: 0.45rem 0 0;
-  color: #4b596d;
-  font-size: 0.95rem;
-}
-
-.subtitle code {
-  background: #e9edf3;
-  padding: 0.1rem 0.35rem;
-  border-radius: 4px;
-  font-size: 0.88em;
-}
-
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.stat-card {
-  background: #ffffff;
-  border: 1px solid #dde3ec;
-  border-radius: 10px;
-  padding: 1rem 1.15rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.stat-label {
-  font-size: 0.82rem;
-  color: #55657a;
-}
-
-.stat-value {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-note {
-  font-size: 0.8rem;
-  color: #657488;
-}
-
-.counts-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
-}
-
-.panel {
-  background: #ffffff;
-  border: 1px solid #dde3ec;
-  border-radius: 10px;
-  padding: 1.15rem 1.25rem;
-}
-
-.panel h3 {
-  margin: 0 0 0.85rem;
-  font-size: 1.05rem;
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-
-th,
-td {
-  text-align: left;
-  padding: 0.5rem 0.65rem;
-  border-bottom: 1px solid #edf0f5;
-  vertical-align: top;
-}
-
-thead th {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: #55657a;
-  background: #f8f9fc;
-  border-bottom: 1px solid #dde3ec;
-  white-space: nowrap;
-}
-
-tfoot th {
-  border-top: 1px solid #dde3ec;
-  border-bottom: none;
-  background: #f8f9fc;
-}
-
-tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 0.84rem;
   white-space: nowrap;
 }
 
-.muted {
-  color: #8290a2;
-  font-style: italic;
+@media (max-width: 30rem) {
+  .page {
+    padding-top: 1rem;
+  }
+
+  .page-header {
+    margin-bottom: 1rem;
+  }
+
+  .page-header p {
+    font-size: 1rem;
+  }
+
+  .panel,
+  .result-card {
+    padding: 1rem;
+  }
+
+  .search-filters,
+  .examples {
+    gap: 0.5rem;
+  }
+
+  .examples {
+    margin-top: 1rem;
+  }
+
+  .search-row button,
+  .filter-field,
+  .search-filters button,
+  .examples p,
+  .examples button {
+    flex: 1 1 100%;
+  }
 }

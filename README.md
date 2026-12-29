@@ -46,8 +46,9 @@ Then open http://localhost:5173/filesure-company-search/.
 1. **Exact matches come first.** If the query equals a company number, registered name or former name, only exact matches are shown. Case and punctuation are ignored in names, and `Pvt` and `Ltd` count as `Private` and `Limited`.
 2. **Otherwise, every important word must match** a different word in the same name, in any order. A word matches if it starts the name's word or is a close misspelling of it.
 3. **Typo limits depend on the length of the word you type:** none for up to 3 letters, one edit for 4 to 7, and two for 8 or more. Swapping two neighbouring letters counts as one edit. Words containing digits get no typo tolerance.
-4. **`Private`, `Limited` and `India` never exclude a company.** They only affect the order, because they appear in so many names.
-5. **Results are ordered by** fewest typos, then current names before former names, then the closest use of those common words, then active companies, then company number.
+4. **Spacing is ignored only if nothing matched as typed.** The search then tries joining neighbouring words, so `Blue Peak Infra` finds `Bluepeak Infra` and `WestbrookeInfra` finds `Westbrooke Infra`. A missing or extra space does not count as a typo.
+5. **`Private`, `Limited` and `India` never exclude a company.** They only affect the order, because they appear in so many names.
+6. **Results are ordered by** fewest typos, then current names before former names, then the closest use of those common words, then active companies, then company number.
 
 Company numbers get no typo tolerance in the results, because a near miss could be a different company. That is why a close number is only offered as a suggestion.
 
@@ -60,7 +61,8 @@ The site has no server or database. All 600 records are included in the page's J
 ## Known limits
 
 - The data is a fixed snapshot, not a live register.
-- A word that is split or joined differently may not match: `West brooke` does not find `Westbrooke`.
+- A name split into three or more pieces may not match: `West bro oke` does not find `Westbrooke`.
+- A search can have up to 100 characters. The longest name in the data has 45, and very long text made the page slow. Longer text is refused, not shortened, because searching only part of it could mislead.
 - Loading every record in the browser suits 600 companies. A much larger register would need a search server.
 - Windows Narrator has not been verified.
 - Testing on a real phone has not been done yet.

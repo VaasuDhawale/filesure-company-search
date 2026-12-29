@@ -7,9 +7,14 @@ import {
   listFilterOptions,
   NO_FILTERS,
 } from './filters.ts';
-import { searchCompanies, type SearchMatch } from './search.ts';
+import { MAX_QUERY_LENGTH, searchCompanies, type SearchMatch } from './search.ts';
 import { suggestCompany } from './suggestion.ts';
 import type { Company } from './types.ts';
+
+const EXAMPLES = [
+  { query: 'Westbroke Infra', note: 'misspelled name' },
+  { query: 'Rangoliya Infra', note: 'old name' },
+];
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -21,7 +26,7 @@ function ResultCard({ company, matchType, closeness }: SearchMatch) {
   return (
     <li className="result-card">
       <div className="result-heading">
-        <h3>{company.name}</h3>
+        <h2>{company.name}</h2>
         {matchType === 'former_name' && <span className="match-label">Matched on former name</span>}
         {closeness === 'typo' && (
           <span className="match-label match-label-typo">Similar spelling</span>
@@ -77,10 +82,10 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
     stateSelectRef.current?.focus();
   }
 
-  function searchSuggestedNumber(companyNumber: string) {
-    setInput(companyNumber);
-    setSubmittedQuery(companyNumber);
-    // This button is about to disappear too; the search box now holds the corrected number.
+  function searchFor(query: string) {
+    setInput(query);
+    setSubmittedQuery(query);
+    // The example or suggestion is about to disappear too; the search box now holds its text.
     queryInputRef.current?.focus();
   }
 
@@ -97,12 +102,14 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
   );
 
   const isFiltered = hasActiveFilter(filters);
-  const hasQuery = view !== 'not_searched' && view !== 'blank_query';
+  const isTooLong = view === 'too_long';
+  const showsExamples = view === 'not_searched' || view === 'blank_query';
+  const showsCount = !showsExamples && !isTooLong;
   const showsCloseMatches = matches.length > 0 && matches[0].closeness !== 'exact';
   const matchWord = matches.length === 1 ? 'match' : 'matches';
 
   return (
-    <section className="search" aria-label="Company search">
+    <section aria-label="Company search">
       <div className="panel">
         <form onSubmit={handleSubmit}>
           <label className="search-label" htmlFor="company-query">
@@ -115,6 +122,8 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
               type="text"
               value={input}
               onChange={(event) => setInput(event.target.value)}
+              aria-describedby={isTooLong ? 'query-too-long' : undefined}
+              aria-invalid={isTooLong}
               autoComplete="off"
               spellCheck={false}
             />
@@ -161,7 +170,13 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
 
       <div className="search-status" aria-live="polite" aria-atomic="true">
         {view === 'blank_query' && <p>Enter a registered name, former name or company number</p>}
-        {hasQuery && !showsCloseMatches && (
+        {isTooLong && (
+          <p id="query-too-long">
+            That search is too long. Use up to {MAX_QUERY_LENGTH} characters. A company name or number
+            is enough.
+          </p>
+        )}
+        {showsCount && !showsCloseMatches && (
           <p>
             {isFiltered && matches.length > 0
               ? `Showing ${visibleMatches.length} of ${matches.length} ${matchWord}`
@@ -169,7 +184,7 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
             for <strong className="search-query">“{submittedQuery}”</strong>
           </p>
         )}
-        {hasQuery && showsCloseMatches && (
+        {showsCount && showsCloseMatches && (
           <p>
             No exact match for <strong className="search-query">“{submittedQuery}”</strong>. Showing{' '}
             {isFiltered && `${visibleMatches.length} of `}
@@ -186,7 +201,7 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
               type="button"
               className="suggestion"
               aria-label={`Did you mean ${suggestion.company_number}, ${suggestion.name}? Search for this company number`}
-              onClick={() => searchSuggestedNumber(suggestion.company_number)}
+              onClick={() => searchFor(suggestion.company_number)}
             >
               Did you mean {suggestion.company_number}, {suggestion.name}?
             </button>
@@ -194,6 +209,17 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
         )}
         {view === 'hidden_by_filters' && <p>{describeHiddenMatches(matches.length, filters)}</p>}
       </div>
+
+      {showsExamples && (
+        <div className="examples" role="group" aria-labelledby="examples-label">
+          <p id="examples-label">Try an example</p>
+          {EXAMPLES.map(({ query, note }) => (
+            <button key={query} type="button" onClick={() => searchFor(query)}>
+              {query} <span>{note}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {visibleMatches.length > 0 && (
         <ol className="results">

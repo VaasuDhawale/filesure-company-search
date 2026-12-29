@@ -1,4 +1,4 @@
-import { hasOnlyOptionalWords, isEmptyQuery, type SearchMatch } from './search.ts';
+import { hasOnlyOptionalWords, isEmptyQuery, isTooLong, type SearchMatch } from './search.ts';
 import type { Company } from './types.ts';
 
 /** null means "All": no restriction. */
@@ -12,6 +12,7 @@ export const NO_FILTERS: Filters = { state: null, status: null };
 export type ResultsView =
   | 'not_searched'
   | 'blank_query'
+  | 'too_long'
   | 'common_words'
   | 'no_match'
   | 'hidden_by_filters'
@@ -54,6 +55,7 @@ export function chooseResultsView(
   visibleCount: number,
 ): ResultsView {
   if (query === null) return 'not_searched';
+  if (isTooLong(query)) return 'too_long';
   if (isEmptyQuery(query)) return 'blank_query';
   if (foundCount === 0) return hasOnlyOptionalWords(query) ? 'common_words' : 'no_match';
   return visibleCount === 0 ? 'hidden_by_filters' : 'results';

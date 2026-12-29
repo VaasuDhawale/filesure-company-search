@@ -20,6 +20,12 @@ interface NameScore {
 /** Query words that never exclude a company and only affect ranking. */
 const OPTIONAL_WORDS = new Set(['private', 'limited', 'india']);
 
+/** Longest query that is searched, not counting spaces at either end. */
+export const MAX_QUERY_LENGTH = 100;
+
+/** Most distinctive words a query can have when spacing differences are tried. */
+const MAX_RESPACED_WORDS = 10;
+
 export function normalizeCompanyNumber(value: string): string {
   return value.toUpperCase().replace(/[\s-]+/g, '');
 }
@@ -36,6 +42,11 @@ export function normalizeName(value: string): string {
       return word;
     })
     .join(' ');
+}
+
+/** Checked before anything else, so a long query is never normalized or matched. */
+export function isTooLong(query: string): boolean {
+  return query.trim().length > MAX_QUERY_LENGTH;
 }
 
 /** True when the query has no letters or digits: empty, spaces only or punctuation only. */
@@ -133,10 +144,14 @@ function editLimit(queryWord: string): number {
 /** Edits needed to match one query word to one name word, or Infinity if they do not match. */
 function wordEdits(queryWord: string, nameWord: string): number {
   if (nameWord.startsWith(queryWord)) return 0;
-  if (/\p{N}/u.test(queryWord) || /\p{N}/u.test(nameWord)) return Infinity;
 
   const limit = editLimit(queryWord);
-  if (limit === 0) return Infinity;
+  // Every extra letter costs an edit, so very different lengths need no comparison.
+  if (limit === 0 || Math.abs([...queryWord].length - [...nameWord].length) > limit) {
+    return Infinity;
+  }
+  if (/\p{N}/u.test(queryWord) || /\p{N}/u.test(nameWord)) return Infinity;
+
   const edits = editDistance(queryWord, nameWord);
   return edits <= limit ? edits : Infinity;
 }
@@ -171,6 +186,67 @@ function fewestEdits(
   return fewest;
 }
 
+/** Edits needed to match a query word to neighbouring name words joined together. */
+function joinedEdits(
+  queryWord: string,
+  nameWords: readonly string[],
+  isWholeQueryJoined: boolean,
+): number {
+  const edits = wordEdits(queryWord, nameWords.join(''));
+  // Otherwise "textiles infra" would match "textiles india" as a typo.
+  const needsNoEdits = nameWords.length > 1 && !nameWords.every(isCoreWord);
+  if (needsNoEdits && edits > 0) return Infinity;
+  // Otherwise "devgi gro" would match every "devgiri" company, as if "gro" were a typo.
+  if (isWholeQueryJoined && nameWords.length === 1 && edits > 1) return Infinity;
+  return edits;
+}
+
+/**
+ * Like fewestEdits, but ignores where the spaces are: two neighbouring core
+ * words may be joined, and each may match neighbouring name words joined
+ * together. A name word that is already used is null, so it cannot be used
+ * again and the words on either side of it do not become neighbours.
+ */
+function fewestRespacedEdits(
+  coreWords: readonly string[],
+  nameWords: ReadonlyArray<string | null>,
+  hasCorePair = false,
+): number {
+  if (coreWords.length > MAX_RESPACED_WORDS) return Infinity;
+  if (coreWords.length === 0) return hasCorePair ? 0 : Infinity;
+
+  let fewest = Infinity;
+  for (let taken = 1; taken <= Math.min(2, coreWords.length); taken += 1) {
+    const queryWord = coreWords.slice(0, taken).join('');
+    const otherCoreWords = coreWords.slice(taken);
+    // With no name word used yet, these are all the core words the query has.
+    const isWholeQueryJoined =
+      taken === 2 && otherCoreWords.length === 0 && !nameWords.includes(null);
+
+    for (let start = 0; start < nameWords.length; start += 1) {
+      const joined: string[] = [];
+      for (let end = start; end < nameWords.length; end += 1) {
+        const nameWord = nameWords[end];
+        if (nameWord === null) break;
+        joined.push(nameWord);
+
+        const edits = joinedEdits(queryWord, joined, isWholeQueryJoined);
+        if (edits < fewest) {
+          const otherNameWords = nameWords.map((word, index) =>
+            index >= start && index <= end ? null : word,
+          );
+          const nextHasCorePair = hasCorePair || joined.some(isCoreWord);
+          fewest = Math.min(
+            fewest,
+            edits + fewestRespacedEdits(otherCoreWords, otherNameWords, nextHasCorePair),
+          );
+        }
+      }
+    }
+  }
+  return fewest;
+}
+
 function countOptionalDifferences(
   queryWords: readonly string[],
   nameWords: readonly string[],
@@ -196,7 +272,11 @@ function compareScores(a: NameScore, b: NameScore): number {
   );
 }
 
-function findCloseMatches(companies: readonly Company[], query: string): SearchMatch[] {
+function findCloseMatches(
+  companies: readonly Company[],
+  query: string,
+  countEdits: (coreWords: readonly string[], nameWords: readonly string[]) => number,
+): SearchMatch[] {
   const queryWords = normalizeName(query).split(' ');
   const coreWords = queryWords.filter(isCoreWord);
   if (coreWords.length === 0) return [];
@@ -205,7 +285,7 @@ function findCloseMatches(companies: readonly Company[], query: string): SearchM
     const nameWords = normalizeName(name).split(' ');
     return {
       matchType,
-      edits: fewestEdits(coreWords, nameWords),
+      edits: countEdits(coreWords, nameWords),
       optionalDifferences: countOptionalDifferences(queryWords, nameWords),
     };
   }
@@ -234,11 +314,17 @@ function findCloseMatches(companies: readonly Company[], query: string): SearchM
 
 /**
  * Returns exact matches if there are any, otherwise partial and typo-tolerant
- * name matches. Each company appears once, and input order never matters.
+ * name matches, and only if there are none of those either, name matches that
+ * ignore spacing. Each company appears once, and input order never matters.
  */
 export function searchCompanies(companies: readonly Company[], query: string): SearchMatch[] {
-  if (isEmptyQuery(query)) return [];
+  if (isTooLong(query) || isEmptyQuery(query)) return [];
 
   const exactMatches = findExactMatches(companies, query);
-  return exactMatches.length > 0 ? exactMatches : findCloseMatches(companies, query);
+  if (exactMatches.length > 0) return exactMatches;
+
+  const closeMatches = findCloseMatches(companies, query, fewestEdits);
+  if (closeMatches.length > 0) return closeMatches;
+
+  return findCloseMatches(companies, query, fewestRespacedEdits);
 }
