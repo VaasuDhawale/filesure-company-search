@@ -8,7 +8,7 @@ The site is hosted on Vercel. Each deployment is started manually and runs the t
 
 ## What it does
 
-- **Company number:** finds the exact number, ignoring case, spaces and hyphens.
+- **Company number:** finds the exact number, ignoring case, spaces, punctuation and a "CIN" label in front.
 - **Names:** finds full names, partial names and close misspellings. A match on a former name is labelled "Matched on former name", and a typo match is labelled "Similar spelling".
 - **Filters:** narrows results by state and status. If filters hide every match, the page says so and offers to clear them.
 - **Suggestions:** if a company number finds nothing but is one typo away from exactly one real number, the page asks "Did you mean…?". It never treats the guess as a result.

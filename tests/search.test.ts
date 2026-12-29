@@ -161,3 +161,35 @@ describe('fixtures', () => {
     }
   });
 });
+
+describe('company number pasted with a label or punctuation', () => {
+  it.each([
+    'CIN: U96072WB1993PTC127811',
+    'cin u96072wb1993ptc127811',
+    'CIN:- U96072-WB1993-PTC127811',
+    'CIN No. U96072WB1993PTC127811',
+    'CIN Number: U96072WB1993PTC127811',
+    '(CIN: U96072WB1993PTC127811)',
+    'U96072WB1993PTC127811.',
+    '"U96072WB1993PTC127811",',
+    'U96072/WB/1993/PTC/127811',
+  ])('%j finds the company', (query) => {
+    expect(search(query)).toEqual([['U96072WB1993PTC127811', 'company_number']]);
+  });
+
+  it.each([
+    ['a wrong digit', 'CIN: U96072WB1993PTC127812'],
+    ['part of a number', 'CIN: U96072WB1993'],
+    ['only the label', 'CIN:'],
+  ])('%s still finds nothing', (_, query) => {
+    expect(search(query)).toEqual([]);
+  });
+
+  it('leaves names that start with the same letters alone', () => {
+    const fixtures = [makeCompany({ name: 'Cinema House Private Limited' })];
+
+    expect(numbersAndTypes(searchCompanies(fixtures, 'Cinema House'))).toEqual([
+      ['U00000DL2000PTC000001', 'current_name'],
+    ]);
+  });
+});

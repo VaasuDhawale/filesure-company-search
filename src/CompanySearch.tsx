@@ -169,6 +169,9 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
       </div>
 
       <div className="search-status" aria-live="polite" aria-atomic="true">
+        {view === 'not_searched' && isFiltered && (
+          <p>Filters apply once you search for a name or company number.</p>
+        )}
         {view === 'blank_query' && <p>Enter a registered name, former name or company number</p>}
         {isTooLong && (
           <p id="query-too-long">

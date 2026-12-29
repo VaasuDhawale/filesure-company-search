@@ -145,3 +145,16 @@ describe('rules that the real data does not exercise', () => {
     expect(smallest).toBe(5);
   }, 60_000);
 });
+
+describe('a label in front of a mistyped number', () => {
+  it.each(['CIN: U96072WB1993PTC127812', 'CIN No. u96072-wb1993-ptc127812'])(
+    '%j still gets a suggestion',
+    (query) => {
+      expect(run(query)).toEqual({ ...NO_MATCH, suggestion: A });
+    },
+  );
+
+  it('still gives no suggestion when the number has a symbol in it', () => {
+    expect(run('CIN: U96072WB1993PTC12781!')).toEqual({ ...NO_MATCH, suggestion: null });
+  });
+});

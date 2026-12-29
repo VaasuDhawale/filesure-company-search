@@ -170,7 +170,7 @@ describe('messages when the search itself found nothing', () => {
     expect(run(query, null, null)).toEqual({ found: 0, visible: [], view });
   });
 
-  it('shows nothing before the first search, even with a filter set', () => {
+  it('shows no results before the first search, even with a filter set', () => {
     expect(chooseResultsView(null, 0, 0)).toBe('not_searched');
   });
 

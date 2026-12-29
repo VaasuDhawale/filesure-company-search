@@ -26,8 +26,12 @@ export const MAX_QUERY_LENGTH = 100;
 /** Most distinctive words a query can have when spacing differences are tried. */
 const MAX_RESPACED_WORDS = 10;
 
+/** Ignores case, spaces, hyphens and a label in front, such as "CIN:" or "CIN No.". */
 export function normalizeCompanyNumber(value: string): string {
-  return value.toUpperCase().replace(/[\s-]+/g, '');
+  return value
+    .toUpperCase()
+    .replace(/[\s-]+/g, '')
+    .replace(/^CIN(NO|NUMBER)?[.:]*/, '');
 }
 
 export function normalizeName(value: string): string {
@@ -86,8 +90,9 @@ function compareNameTypes(a: MatchType, b: MatchType): number {
 }
 
 function findExactMatches(companies: readonly Company[], query: string): SearchMatch[] {
-  const queryNumber = normalizeCompanyNumber(query);
   const queryName = normalizeName(query);
+  // The name form has no punctuation, so a number copied as "(CIN: U12345...)" still matches.
+  const queryNumber = normalizeCompanyNumber(queryName);
   const matches: SearchMatch[] = [];
 
   for (const company of companies) {
