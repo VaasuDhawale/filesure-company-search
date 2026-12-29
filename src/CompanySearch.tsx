@@ -1,10 +1,13 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
-  hasOnlyOptionalWords,
-  isEmptyQuery,
-  searchCompanies,
-  type SearchMatch,
-} from './search.ts';
+  chooseResultsView,
+  describeHiddenMatches,
+  filterMatches,
+  hasActiveFilter,
+  listFilterOptions,
+  NO_FILTERS,
+} from './filters.ts';
+import { searchCompanies, type SearchMatch } from './search.ts';
 import type { Company } from './types.ts';
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
@@ -58,65 +61,117 @@ function ResultCard({ company, matchType, closeness }: SearchMatch) {
 function CompanySearch({ companies }: { companies: readonly Company[] }) {
   const [input, setInput] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const stateSelectRef = useRef<HTMLSelectElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmittedQuery(input);
   }
 
-  const showEmptyMessage = submittedQuery !== null && isEmptyQuery(submittedQuery);
-  const hasQuery = submittedQuery !== null && !showEmptyMessage;
+  function clearFilters() {
+    setFilters(NO_FILTERS);
+    // The button is about to disappear, so move focus to the nearest control that stays.
+    stateSelectRef.current?.focus();
+  }
+
+  const options = useMemo(() => listFilterOptions(companies), [companies]);
   const matches = useMemo(
     () => (submittedQuery === null ? [] : searchCompanies(companies, submittedQuery)),
     [companies, submittedQuery],
   );
+  const visibleMatches = filterMatches(matches, filters);
+  const view = chooseResultsView(submittedQuery, matches.length, visibleMatches.length);
+
+  const isFiltered = hasActiveFilter(filters);
+  const hasQuery = view !== 'not_searched' && view !== 'blank_query';
   const showsCloseMatches = matches.length > 0 && matches[0].closeness !== 'exact';
+  const matchWord = matches.length === 1 ? 'match' : 'matches';
 
   return (
     <section className="search" aria-label="Company search">
-      <form className="panel" onSubmit={handleSubmit}>
-        <label className="search-label" htmlFor="company-query">
-          Registered name, former name or company number
-        </label>
-        <div className="search-row">
-          <input
-            id="company-query"
-            type="text"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <button type="submit">Search</button>
-        </div>
-      </form>
+      <div className="panel">
+        <form onSubmit={handleSubmit}>
+          <label className="search-label" htmlFor="company-query">
+            Registered name, former name or company number
+          </label>
+          <div className="search-row">
+            <input
+              id="company-query"
+              type="text"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button type="submit">Search</button>
+          </div>
+        </form>
 
-      <div className="search-status" aria-live="polite">
-        {showEmptyMessage && <p>Enter a registered name, former name or company number</p>}
+        {/* Outside the form, so using a filter never submits the text in the search box. */}
+        <div className="search-filters" role="group" aria-label="Filter results">
+          <div className="filter-field">
+            <label htmlFor="filter-state">State</label>
+            <select
+              id="filter-state"
+              ref={stateSelectRef}
+              value={filters.state ?? ''}
+              onChange={(event) => setFilters({ ...filters, state: event.target.value || null })}
+            >
+              <option value="">All states</option>
+              {options.states.map((state) => (
+                <option key={state}>{state}</option>
+              ))}
+            </select>
+          </div>
+          <div className="filter-field">
+            <label htmlFor="filter-status">Status</label>
+            <select
+              id="filter-status"
+              value={filters.status ?? ''}
+              onChange={(event) => setFilters({ ...filters, status: event.target.value || null })}
+            >
+              <option value="">All statuses</option>
+              {options.statuses.map((status) => (
+                <option key={status}>{status}</option>
+              ))}
+            </select>
+          </div>
+          {isFiltered && (
+            <button type="button" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="search-status" aria-live="polite" aria-atomic="true">
+        {view === 'blank_query' && <p>Enter a registered name, former name or company number</p>}
         {hasQuery && !showsCloseMatches && (
           <p>
-            {matches.length} {matches.length === 1 ? 'result' : 'results'} for{' '}
-            <strong className="search-query">“{submittedQuery}”</strong>
+            {isFiltered && matches.length > 0
+              ? `Showing ${visibleMatches.length} of ${matches.length} ${matchWord}`
+              : `${matches.length} ${matches.length === 1 ? 'result' : 'results'}`}{' '}
+            for <strong className="search-query">“{submittedQuery}”</strong>
           </p>
         )}
         {hasQuery && showsCloseMatches && (
           <p>
             No exact match for <strong className="search-query">“{submittedQuery}”</strong>. Showing{' '}
-            {matches.length} close {matches.length === 1 ? 'match' : 'matches'}.
+            {isFiltered && `${visibleMatches.length} of `}
+            {matches.length} close {matchWord}.
           </p>
         )}
-        {hasQuery && matches.length === 0 && (
-          <p>
-            {hasOnlyOptionalWords(submittedQuery)
-              ? 'Enter a more distinctive word from the company name.'
-              : 'Check the spelling, use fewer words or enter the full company number.'}
-          </p>
+        {view === 'common_words' && <p>Enter a more distinctive word from the company name.</p>}
+        {view === 'no_match' && (
+          <p>Check the spelling, use fewer words or enter the full company number.</p>
         )}
+        {view === 'hidden_by_filters' && <p>{describeHiddenMatches(matches.length, filters)}</p>}
       </div>
 
-      {matches.length > 0 && (
+      {visibleMatches.length > 0 && (
         <ol className="results">
-          {matches.map((match) => (
+          {visibleMatches.map((match) => (
             <ResultCard key={match.company.company_number} {...match} />
           ))}
         </ol>
