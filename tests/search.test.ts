@@ -79,11 +79,18 @@ describe('acceptance cases against the generated data', () => {
     },
   );
 
-  it.each(['U96072WB1993PTC127812', 'Westbrooke Infra', 'Westbrook Infra Private Limited'])(
-    'case 8: no match for %j',
+  it.each(['U96072WB1993PTC127812'])('case 8: no match for %j', (query) => {
+    expect(search(query)).toEqual([]);
+    expect(isEmptyQuery(query)).toBe(false);
+  });
+
+  it.each(['Westbrooke Infra', 'Westbrook Infra Private Limited'])(
+    'case 8: close matches for %j since Phase 3',
     (query) => {
-      expect(search(query)).toEqual([]);
-      expect(isEmptyQuery(query)).toBe(false);
+      expect(search(query)).toEqual([
+        ['U96072WB1993PTC127811', 'current_name'],
+        ['U25671UP2001PTC181378', 'current_name'],
+      ]);
     },
   );
 

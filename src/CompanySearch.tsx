@@ -1,5 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { isEmptyQuery, searchCompanies, type SearchMatch } from './search.ts';
+import { useMemo, useState, type FormEvent } from 'react';
+import {
+  hasOnlyOptionalWords,
+  isEmptyQuery,
+  searchCompanies,
+  type SearchMatch,
+} from './search.ts';
 import type { Company } from './types.ts';
 
 const inrFormatter = new Intl.NumberFormat('en-IN', {
@@ -8,12 +13,15 @@ const inrFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 });
 
-function ResultCard({ company, matchType }: SearchMatch) {
+function ResultCard({ company, matchType, closeness }: SearchMatch) {
   return (
     <li className="result-card">
       <div className="result-heading">
         <h3>{company.name}</h3>
         {matchType === 'former_name' && <span className="match-label">Matched on former name</span>}
+        {closeness === 'typo' && (
+          <span className="match-label match-label-typo">Similar spelling</span>
+        )}
       </div>
       <dl className="result-details">
         {company.old_name !== null && (
@@ -58,7 +66,11 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
 
   const showEmptyMessage = submittedQuery !== null && isEmptyQuery(submittedQuery);
   const hasQuery = submittedQuery !== null && !showEmptyMessage;
-  const matches = hasQuery ? searchCompanies(companies, submittedQuery) : [];
+  const matches = useMemo(
+    () => (submittedQuery === null ? [] : searchCompanies(companies, submittedQuery)),
+    [companies, submittedQuery],
+  );
+  const showsCloseMatches = matches.length > 0 && matches[0].closeness !== 'exact';
 
   return (
     <section className="search" aria-label="Company search">
@@ -81,16 +93,23 @@ function CompanySearch({ companies }: { companies: readonly Company[] }) {
 
       <div className="search-status" aria-live="polite">
         {showEmptyMessage && <p>Enter a registered name, former name or company number</p>}
-        {hasQuery && (
+        {hasQuery && !showsCloseMatches && (
           <p>
             {matches.length} {matches.length === 1 ? 'result' : 'results'} for{' '}
             <strong className="search-query">“{submittedQuery}”</strong>
           </p>
         )}
+        {hasQuery && showsCloseMatches && (
+          <p>
+            No exact match for <strong className="search-query">“{submittedQuery}”</strong>. Showing{' '}
+            {matches.length} close {matches.length === 1 ? 'match' : 'matches'}.
+          </p>
+        )}
         {hasQuery && matches.length === 0 && (
           <p>
-            There is no exact match. Try the full name, including “Private Limited” or “Limited”, or
-            the full company number.
+            {hasOnlyOptionalWords(submittedQuery)
+              ? 'Enter a more distinctive word from the company name.'
+              : 'Check the spelling, use fewer words or enter the full company number.'}
           </p>
         )}
       </div>
