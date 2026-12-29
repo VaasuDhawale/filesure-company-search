@@ -2,7 +2,9 @@
 
 Search 600 Indian company records by registered name, former name or company number. The search tolerates partial names and small typos.
 
-**Live site:** https://vaasudhawale.github.io/filesure-company-search/
+**Site address:** https://vaasudhawale.github.io/filesure-company-search/
+
+The site is published to GitHub Pages by a manually started GitHub Actions workflow, which runs the tests and the build first.
 
 ## What it does
 
@@ -60,7 +62,8 @@ The site has no server or database. All 600 records are included in the page's J
 - The data is a fixed snapshot, not a live register.
 - A word that is split or joined differently may not match: `West brooke` does not find `Westbrooke`.
 - Loading every record in the browser suits 600 companies. A much larger register would need a search server.
-- Screen-reader announcements have not been fully verified.
+- Windows Narrator has not been verified.
+- Testing on a real phone has not been done yet.
 
 ## Code
 
@@ -71,4 +74,12 @@ The site has no server or database. All 600 records are included in the page's J
 - `scripts/`: CSV import and validation
 - `tests/`: automated tests
 
-Built with React, TypeScript, Vite and Vitest. The site is deployed to GitHub Pages by a manually started GitHub Actions workflow that runs the tests first.
+Built with React, TypeScript, Vite and Vitest.
+
+## Use of AI
+
+AI tools were used to build this project:
+
+- **Claude:** planning, prompts and checkpoint reviews
+- **Antigravity:** the initial scaffold and CSV import
+- **Claude Code:** search, filters, tests and release work
