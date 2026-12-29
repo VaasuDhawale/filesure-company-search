@@ -2,9 +2,9 @@
 
 Search 600 Indian company records by registered name, former name or company number. The search tolerates partial names and small typos.
 
-**Site address:** https://vaasudhawale.github.io/filesure-company-search/
+**Site address:** https://vaasudhawale-company-search.vercel.app/
 
-The site is published to GitHub Pages by a manually started GitHub Actions workflow, which runs the tests and the build first.
+The site is hosted on Vercel. Each deployment is started manually and runs the tests and the build first. The copy on GitHub Pages is an earlier version, without the latest search changes.
 
 ## What it does
 
@@ -65,7 +65,7 @@ The site has no server or database. All 600 records are included in the page's J
 - A search can have up to 100 characters. The longest name in the data has 45, and very long text made the page slow. Longer text is refused, not shortened, because searching only part of it could mislead.
 - Loading every record in the browser suits 600 companies. A much larger register would need a search server.
 - Windows Narrator has not been verified.
-- Testing on a real phone has not been done yet.
+- The site has been tested on only one real phone.
 
 ## Code
 
